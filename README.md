@@ -1,8 +1,8 @@
 # Predictive Maintenance — XGBoost & SHAP Analysis
 
 > Failure-prediction model for industrial equipment on the AI4I 2020 dataset. Handles severe
-> class imbalance (3.4% failure rate) and uses SHAP to turn model output into interpretable,
-> root-cause-style signals rather than a black-box score.
+> class imbalance (3.4% failure rate) and uses SHAP to show which process variables
+> contributed to each failure-risk score.
 
 > 코드·분석은 Claude Code로 작성했고, 문제 재정의·결정·채택은 작성자가 했다.
 
@@ -13,13 +13,13 @@ train/test split, not before) to avoid leaking synthetic samples into the test s
 failure-subtype columns (TWF/HDF/PWF/OSF/RNF) are dropped from the features since they encode
 the failure mode itself and would leak target information. Recall was chosen as the primary
 metric over accuracy because missed failures are far more costly than false alarms. SHAP
-(TreeExplainer) is used to attribute predictions to specific process variables.
+(TreeExplainer) is used to show variable contributions; it does not establish root cause.
 
 ## 결과
 
 | 지표 | 값 |
 |---|---|
-| Recall (고장 클래스) | 79% |
+| Recall (고장 클래스) | 81% (68건 중 55건, 재현 코드 기준) |
 | F1-score (고장 클래스) | 0.67 |
 | 위험 기여 상위 변수 (SHAP) | Tool wear, Torque |
 
@@ -32,12 +32,12 @@ metric over accuracy because missed failures are far more costly than false alar
 - **재현율(Recall)을 우선 지표로 설정.** 정확도만 보면 전부 정상으로 예측해도 96.6%가 나오는
   불균형 문제이기 때문에, 검출 실패 비용이 오경보 비용보다 큰 실제 상황을 반영해 recall을
   목표로 삼음.
-- **SHAP으로 모델 출력을 원인 분석 가능한 형태로 전환.** 어떤 공정 변수가 고장 위험을
-  끌어올렸는지 개별 예측 단위로 분해함.
+- **SHAP으로 변수별 기여도 확인.** 어떤 공정 변수가 고장 위험 점수를 끌어올렸는지 개별 예측
+  단위로 나눠 봄. 기여도는 상관에 가까운 신호이며 고장 원인을 확정하지 않는다.
 
 ## 추가: 예측에서 조치로 (2026-10)
 
-재현율 79%였지만 테스트셋 알림 96건 중 41건이 헛알림이었다(96/41은 재현 코드 실행 기준이라 이 실행의 재현율은 55/68 ≈ 81%). 그래서 문제를 "더 정확한 모델"에서
+재현 코드 기준 테스트셋 고장 68건 중 55건을 잡았지만, 알림 96건 중 41건이 헛알림이었다. 초기 노트북 실행에서는 재현율이 79%로 기록돼 있다. 그래서 문제를 "더 정확한 모델"에서
 **"알림을 받은 사람이 무엇을 하는가"**로 다시 정의했다. 자세한 내용은 [action_design/REPORT.md](action_design/REPORT.md).
 
 | 한 일 | 결과 (합성 데이터, 효과 크기는 현장에서 다시 재야 함) |
@@ -56,6 +56,7 @@ action_design/
   ai4i_action_design.py     물리 파생변수 비교 + 조치 정책 시뮬레이션
   azure_pdm_v11.py          Azure PdM 시간 분할 적용
   azure_pdm_checks.py       누수·새 설비·기간·시드 점검
+requirements.txt
 README.md
 ```
 
@@ -64,7 +65,7 @@ README.md
 ```bash
 git clone https://github.com/yunhyuk-mun/predictive-maintenance-ai4i.git
 cd predictive-maintenance-ai4i
-pip install numpy pandas scikit-learn imbalanced-learn xgboost shap matplotlib
+pip install -r requirements.txt
 jupyter notebook predictive_maintenance_xgboost_shap.ipynb
 ```
 
